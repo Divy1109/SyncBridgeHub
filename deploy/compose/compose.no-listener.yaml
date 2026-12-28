@@ -1,0 +1,6 @@
+# Every role except the Pub/Sub listener (docs/19 §4.1), e.g. for work without a Salesforce org:
+# docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.local.yaml -f deploy/compose/compose.no-listener.yaml up
+services:
+  hub:
+    environment:
+      SPRING_PROFILES_ACTIVE: local,local-auth,consumer,relay,writer,reconciler,ops-api

@@ -1,0 +1,40 @@
+# Validate the Salesforce metadata against the Developer Edition org (ADR-0020, docs/19 §6): a check-only deploy of
+# salesforce/force-app with the local Apex tests. Nothing is deployed. Manual, approved in the GitHub environment
+# "salesforce". Settings: vars SF_CI_CLIENT_ID (the CI External Client App's consumer key, not secret), SF_CI_USERNAME;
+# secret SF_CI_JWT_KEY (the CI identity's private key, PEM; the only stored secret of ADR-0020).
+name: salesforce
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    environment: salesforce
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: salesforce
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Salesforce CLI
+        run: npm install --global @salesforce/cli@2.116.6
+      - name: Log in with the CI identity (JWT bearer)
+        env:
+          SF_CI_JWT_KEY: ${{ secrets.SF_CI_JWT_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$SF_CI_JWT_KEY" > "$RUNNER_TEMP/sf-ci.key"
+          sf org login jwt --client-id "${{ vars.SF_CI_CLIENT_ID }}" --jwt-key-file "$RUNNER_TEMP/sf-ci.key" \
+            --username "${{ vars.SF_CI_USERNAME }}" --instance-url https://login.salesforce.com --alias ci
+      - name: Check-only deploy with the local Apex tests
+        run: sf project deploy validate --source-dir force-app --test-level RunLocalTests --target-org ci --wait 30
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sf-ci.key"

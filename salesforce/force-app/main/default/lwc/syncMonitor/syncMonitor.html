@@ -1,0 +1,59 @@
+<template>
+    <template lwc:if={error}>
+        <div class="slds-box slds-theme_error access-error" role="alert">{error}</div>
+    </template>
+    <template lwc:elseif={role}>
+        <lightning-tabset>
+            <template for:each={tabs} for:item="tab">
+                <lightning-tab key={tab.name} label={tab.label} value={tab.name}>
+                    <template lwc:if={tab.overview}>
+                        <lightning-card title="Overview" icon-name="utility:dashboard">
+                            <lightning-button-icon slot="actions" icon-name="utility:refresh" alternative-text="Refresh overview" onclick={loadStatus}></lightning-button-icon>
+                            <template lwc:if={statusError}>
+                                <div class="slds-p-around_small slds-text-color_error status-error" role="alert">{statusErrorText}</div>
+                            </template>
+                            <dl class="slds-grid slds-wrap slds-p-horizontal_small summary">
+                                <template for:each={summary} for:item="item">
+                                    <div key={item.label} class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4 slds-p-around_x-small">
+                                        <dt class="slds-text-title slds-truncate" title={item.label}>{item.label}</dt>
+                                        <dd class="slds-text-body_regular">{item.value}</dd>
+                                    </div>
+                                </template>
+                            </dl>
+                        </lightning-card>
+                    </template>
+                    <template lwc:if={tab.records}>
+                        <div class="slds-grid slds-gutters slds-p-around_small search">
+                            <lightning-combobox class="slds-col search-field" label="Search by" value={searchField} options={searchOptions} onchange={handleSearchField}></lightning-combobox>
+                            <lightning-input class="slds-col search-value" label="Value" type="search" value={searchValue} onchange={handleSearchValue}></lightning-input>
+                            <lightning-button class="slds-col search-button slds-align-bottom" label="Search" onclick={handleSearch}></lightning-button>
+                        </div>
+                    </template>
+                    <template for:each={tab.panels} for:item="panel">
+                        <c-sync-panel key={panel.key} data-key={panel.key} config={panel} role={role} query={query} ontimeline={handleTimeline} ondiffs={handleDiffs} onchanged={loadStatus}></c-sync-panel>
+                    </template>
+                    <template lwc:if={tab.records}>
+                        <template lwc:if={timeline}>
+                            <lightning-card title={timeline.title} icon-name="utility:clock">
+                                <ul class="slds-timeline slds-p-horizontal_small timeline">
+                                    <template for:each={timeline.entries} for:item="entry">
+                                        <li key={entry.key} class="slds-p-vertical_xx-small">
+                                            <span class="slds-text-color_weak">{entry.at} · {entry.system} · {entry.kind}</span>
+                                            <span class="slds-m-left_x-small">{entry.summary}</span>
+                                            <span class="slds-m-left_x-small slds-badge">{entry.status}</span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </lightning-card>
+                        </template>
+                    </template>
+                    <template lwc:if={tab.reconciliation}>
+                        <template lwc:if={diffs}>
+                            <c-sync-panel data-key="diffs" config={diffs} role={role} onchanged={loadStatus}></c-sync-panel>
+                        </template>
+                    </template>
+                </lightning-tab>
+            </template>
+        </lightning-tabset>
+    </template>
+</template>

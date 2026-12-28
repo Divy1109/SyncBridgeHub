@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Dependency-Check suppressions. Each entry needs <notes> with the date, the reason and who decided
+     (docs/14 §7), and an `until` date so it is re-examined. Empty at S1. -->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>

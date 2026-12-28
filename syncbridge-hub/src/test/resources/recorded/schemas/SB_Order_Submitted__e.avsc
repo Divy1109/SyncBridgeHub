@@ -1,0 +1,12 @@
+{
+  "type": "record", "name": "SB_Order_Submitted__e", "namespace": "com.sforce.eventbus",
+  "fields": [
+    {"name": "CreatedDate", "type": "long", "doc": "CreatedDate:DateTime"},
+    {"name": "CreatedById", "type": "string", "doc": "CreatedBy:EntityId"},
+    {"name": "Opportunity_Id__c", "type": ["null", "string"], "default": null},
+    {"name": "Account_Id__c", "type": ["null", "string"], "default": null},
+    {"name": "Correlation_Id__c", "type": ["null", "string"], "default": null},
+    {"name": "Schema_Version__c", "type": ["null", "double"], "default": null},
+    {"name": "Snapshot_Json__c", "type": ["null", "string"], "default": null}
+  ]
+}

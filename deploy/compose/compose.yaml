@@ -1,0 +1,129 @@
+# Topology A (ADR-0013, docs/19 §4.3): Caddy in front of the hub (all roles) and the mock ERP on one EC2 host.
+# Images come from ECR (tag = commit SHA). No secrets here: the applications read SSM at start (ADR-0017).
+# Required environment (from the deploy workflow): SB_DOMAIN, HUB_IMAGE, ERP_IMAGE, DB_HOST; CONSOLE_IMAGE for the
+# `console` profile, which the deploy starts only once the console's SSM values are set.
+# The hub, mock ERP and migrate containers use the host network: with IMDSv2 hop limit 1 (docs/14 §4) only they can
+# reach the instance role. Caddy stays on the bridge, without metadata access, and proxies to the host. The security
+# group admits only 80 and 443, so the host ports 8080, 8081 and 8090 are not reachable from outside.
+name: syncbridge
+
+x-awslogs: &awslogs
+  driver: awslogs
+
+services:
+  caddy:
+    image: public.ecr.aws/docker/library/caddy:2 # Docker's official image through AWS's mirror (no Docker Hub limit)
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SB_DOMAIN: ${SB_DOMAIN:?set SB_DOMAIN to the ops-api domain}
+      # The deploy replaces the Caddyfile, which a running container never sees (its mount keeps the old file).
+      # This fingerprint changes with the file, so Compose recreates Caddy exactly then (first console rollout,
+      # 18 Dec 2026: /console/* answered 404 from the old configuration).
+      CADDYFILE_FINGERPRINT: ${CADDYFILE_FINGERPRINT:-none}
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - hub
+    mem_limit: 128m
+    logging:
+      <<: *awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-ap-south-1}
+        awslogs-group: /syncbridge/demo/caddy
+
+  hub:
+    image: ${HUB_IMAGE:?set HUB_IMAGE to the ECR image}
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: demo,all
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      SB_DB_URL: jdbc:postgresql://${DB_HOST:?set DB_HOST to the RDS address}:5432/syncbridge?sslmode=require
+      ERP_BASE_URL: http://localhost:8090/erp/v1
+      # Changes with the console's public key in SSM, so Compose recreates the hub to read the new key (C09 §2)
+      CONSOLE_KEY_FINGERPRINT: ${CONSOLE_KEY_FINGERPRINT:-none}
+    network_mode: host
+    depends_on:
+      - mock-erp
+    mem_limit: 1024m
+    logging:
+      <<: *awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-ap-south-1}
+        awslogs-group: /syncbridge/demo/hub
+
+  mock-erp:
+    image: ${ERP_IMAGE:?set ERP_IMAGE to the ECR image}
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      ERP_DB_URL: jdbc:postgresql://${DB_HOST:?set DB_HOST to the RDS address}:5432/erp?sslmode=require
+    network_mode: host
+    mem_limit: 512m
+    logging:
+      <<: *awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-ap-south-1}
+        awslogs-group: /syncbridge/demo/mock-erp
+
+  # Interactive console (ADR-0021, C09 §2). Host network like the hub and ERP; it listens only on the Docker
+  # gateway address that Caddy reaches as host.docker.internal, and the security group keeps 8095 private. Its secrets come from the env file and key the deploy
+  # writes from SSM (mode 0600, owner node).
+  console:
+    image: ${CONSOLE_IMAGE:-unset}
+    profiles: ["console"]
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - path: ../console/console.env
+        required: false
+    environment:
+      CONSOLE_DEPLOYMENT: demo
+      CONSOLE_PUBLIC_ORIGIN: https://${SB_DOMAIN:?set SB_DOMAIN to the ops-api domain}
+      CONSOLE_LISTEN_HOST: ${CONSOLE_LISTEN_HOST:-127.0.0.1} # the deploy sets the Docker gateway address
+      CONSOLE_HUB_URL: http://127.0.0.1:8080
+      CONSOLE_ERP_URL: http://127.0.0.1:8090
+      CONSOLE_SIGNING_KEY: /run/console/sign.pem
+      # FC-55: the org has state and country picklists, and the hub reads their ISO codes (FC-51); without this the
+      # console reads the names and its address form refuses them as codes.
+      SF_ADDRESS_CODES: "true"
+    volumes:
+      - ../console/sign.pem:/run/console/sign.pem:ro
+    depends_on:
+      - hub
+    mem_limit: 192m
+    logging:
+      <<: *awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-ap-south-1}
+        awslogs-group: /syncbridge/demo/console
+
+  # One-shot schema migration before a rollout: docker compose --profile migrate run --rm migrate
+  migrate:
+    image: ${HUB_IMAGE:?set HUB_IMAGE to the ECR image}
+    profiles: ["migrate"]
+    restart: "no"
+    network_mode: host
+    environment:
+      SPRING_PROFILES_ACTIVE: demo,migrate
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      SB_DB_URL: jdbc:postgresql://${DB_HOST:?set DB_HOST to the RDS address}:5432/syncbridge?sslmode=require
+    # 512m: at 256m the JVM (heap 75% of the limit) was killed by the cgroup OOM killer as it finished (first AWS
+    # rollout, 16 Dec 2026). It exits before the hub starts, so it never shares the host's memory with it.
+    mem_limit: 512m
+    logging:
+      <<: *awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-ap-south-1}
+        awslogs-group: /syncbridge/demo/hub
+
+volumes:
+  caddy_data:
+  caddy_config:

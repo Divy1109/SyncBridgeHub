@@ -1,0 +1,37 @@
+<template>
+    <lightning-card title="SyncBridge" icon-name="utility:sync">
+        <template lwc:if={error}>
+            <div class="slds-p-around_small slds-text-color_error error" role="alert">{error}</div>
+        </template>
+        <template lwc:elseif={record}>
+            <dl class="slds-p-horizontal_small status">
+                <dt class="slds-text-title">Sync status</dt>
+                <dd class="slds-m-bottom_x-small record-status">{record.status}</dd>
+                <dt class="slds-text-title">ERP ID</dt>
+                <dd class="slds-m-bottom_x-small erp-id">{erpId}</dd>
+                <dt class="slds-text-title">Last synced</dt>
+                <dd class="slds-m-bottom_x-small last-synced">{lastSynced}</dd>
+            </dl>
+            <template lwc:if={hasWarnings}>
+                <p class="slds-p-horizontal_small slds-text-color_error warnings">{warnings}</p>
+            </template>
+            <div class="slds-p-around_small">
+                <lightning-button class="show-timeline" label="Show timeline" onclick={handleTimeline}></lightning-button>
+            </div>
+            <template lwc:if={timeline}>
+                <ul class="slds-p-horizontal_small timeline">
+                    <template for:each={timeline} for:item="entry">
+                        <li key={entry.key} class="slds-p-vertical_xx-small">
+                            <span class="slds-text-color_weak">{entry.at} · {entry.system}</span>
+                            <span class="slds-m-left_x-small">{entry.summary}</span>
+                            <span class="slds-m-left_x-small slds-badge">{entry.status}</span>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+        </template>
+        <template lwc:elseif={loaded}>
+            <p class="slds-p-around_small slds-text-color_weak not-synced">Not synced yet: SyncBridge has no record for this {objectLabel}.</p>
+        </template>
+    </lightning-card>
+</template>

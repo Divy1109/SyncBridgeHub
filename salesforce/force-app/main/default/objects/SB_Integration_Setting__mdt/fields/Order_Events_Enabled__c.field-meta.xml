@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Order_Events_Enabled__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>Kill switch: when off, a won opportunity is still marked PENDING but no SB_Order_Submitted__e is published; reconciliation finds it later (FR-34).</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>Order Events Enabled</label>
+    <type>Checkbox</type>
+</CustomField>

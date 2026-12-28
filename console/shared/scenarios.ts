@@ -1,0 +1,91 @@
+import { z } from "zod";
+export const scenarios = [
+  [
+    "A won deal becomes an ERP order",
+    "Draft an opportunity",
+    "Close the deal and verify the hold",
+  ],
+  ["Ship an order", "Confirm a sale", "Ship and verify consumption"],
+  [
+    "Out of stock",
+    "Request ten mechanical seals",
+    "Verify cancellation and failure reporting",
+  ],
+  [
+    "Address in both directions",
+    "Change the Salesforce street",
+    "Edit the ERP street and compare",
+  ],
+  [
+    "Pause and resume",
+    "Pause ERP dispatch",
+    "Win while paused",
+    "Resume and inspect the order",
+  ],
+  [
+    "Retry exhaustion and replay",
+    "Inspect an exhausted command",
+    "Replay with its original identity",
+  ],
+  [
+    "Concurrent address edits",
+    "Compare both changes",
+    "Resolve with Salesforce",
+  ],
+  ["Silent price drift", "Compare prices", "Repair and compare again"],
+  [
+    "ERP outage",
+    "Simulate an outage",
+    "Submit an order",
+    "Restore ERP and verify completion",
+  ],
+  [
+    "Lost response after commit",
+    "Drop the creation response",
+    "Verify a single order and repeated key",
+  ],
+  [
+    "Duplicate and late events",
+    "Ship and redeliver",
+    "Deliver and resend the older event",
+  ],
+  ["Quota pressure", "Reduce the API share", "Restore the original allocation"],
+].map(([name = "", ...steps], i) => ({
+  id: "SCN-" + String(i + 1).padStart(2, "0"),
+  name,
+  steps,
+  why: [
+    "Closed Won triggers order submission. A draft alone cannot create an ERP order.",
+    "Confirmation holds stock. Shipping consumes the hold, while delivery only advances the status.",
+    "Reservation comes before confirmation. A shortage lets the saga cancel the draft order and report the failure.",
+    "Both systems can edit the address. Comparing the resulting records shows whether the same value reached both sides.",
+    "Pausing dispatch leaves work pending. Resuming lets the same sale proceed.",
+    "A replay uses the original command ID so the receiver can recognise work it already applied.",
+    "When both systems change the base value, an operator chooses the value to keep.",
+    "Reconciliation compares records directly and can find a missing price update even without an event.",
+    "An unavailable ERP leaves the sale pending. Recovery can continue against its existing reference.",
+    "A missing reply cannot prove that creation failed. A retry with the same command ID can return the existing order.",
+    "Redelivering a known event demonstrates deduplication. A stale unseen event would require separate evidence.",
+    "A lower share leaves fewer tokens. Background work waits while higher priority work can proceed.",
+  ][i],
+  related: [
+    "sagas",
+    "transactions",
+    "sagas",
+    "conflicts",
+    "flows",
+    "dlq",
+    "conflicts",
+    "reconciliation",
+    "queues",
+    "sagas",
+    "inbox",
+    "governor",
+  ][i],
+  minutes: [1, 1, 1.5, 2, 2, 3, 2, 3, 3, 1.5, 2, 3][i],
+}));
+export const progress = z.object({
+  id: z.string(),
+  observations: z.array(z.string()),
+  finished: z.boolean(),
+});

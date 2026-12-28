@@ -1,0 +1,19 @@
+# Test profile: synthetic key, short chaos hold, no AWS.
+mockerp:
+  api-key: test-only-erp-key
+  chaos:
+    hold-ms: 1500
+  events:
+    publish-enabled: false
+spring:
+  cloud:
+    aws:
+      sqs:
+        enabled: false
+      credentials:
+        access-key: local
+        secret-key: local
+logging:
+  level:
+    root: WARN
+    dev.syncbridge: INFO

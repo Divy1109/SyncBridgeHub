@@ -1,0 +1,28 @@
+{
+  "type": "record", "name": "OpportunityChangeEvent", "namespace": "com.sforce.eventbus",
+  "fields": [
+    {"name": "ChangeEventHeader", "type": {"type": "record", "name": "ChangeEventHeader", "namespace": "com.sforce.eventbus", "fields": [
+      {"name": "entityName", "type": "string"},
+      {"name": "recordIds", "type": {"type": "array", "items": "string"}},
+      {"name": "changeType", "type": {"type": "enum", "name": "ChangeType", "namespace": "com.sforce.eventbus", "symbols": ["CREATE", "UPDATE", "DELETE", "UNDELETE", "GAP_CREATE", "GAP_UPDATE", "GAP_DELETE", "GAP_UNDELETE", "GAP_OVERFLOW", "SNAPSHOT"]}},
+      {"name": "changeOrigin", "type": "string"},
+      {"name": "transactionKey", "type": "string"},
+      {"name": "sequenceNumber", "type": "int"},
+      {"name": "commitTimestamp", "type": "long"},
+      {"name": "commitNumber", "type": "long"},
+      {"name": "commitUser", "type": "string"},
+      {"name": "nulledFields", "type": {"type": "array", "items": "string"}},
+      {"name": "diffFields", "type": {"type": "array", "items": "string"}},
+      {"name": "changedFields", "type": {"type": "array", "items": "string"}}
+    ]}},
+    {"name": "AccountId", "type": ["null", "string"], "default": null},
+    {"name": "Name", "type": ["null", "string"], "default": null},
+    {"name": "StageName", "type": ["null", "string"], "default": null},
+    {"name": "Amount", "type": ["null", "double"], "default": null},
+    {"name": "CloseDate", "type": ["null", "int"], "default": null, "doc": "days since epoch"},
+    {"name": "SB_ERP_Order_Id__c", "type": ["null", "string"], "default": null},
+    {"name": "SB_ERP_Order_Status__c", "type": ["null", "string"], "default": null},
+    {"name": "SB_Sync_Status__c", "type": ["null", "string"], "default": null},
+    {"name": "LastModifiedDate", "type": ["null", "long"], "default": null}
+  ]
+}

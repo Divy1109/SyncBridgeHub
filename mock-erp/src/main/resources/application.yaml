@@ -1,0 +1,59 @@
+# Mock ERP (CMP-12) · local defaults. Its database and login are separate from the hub's (ADR-0005).
+spring:
+  application:
+    name: mock-erp
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${ERP_DB_URL:jdbc:postgresql://localhost:5432/erp}
+    username: ${ERP_DB_USER:erp_app}
+    password: ${ERP_DB_PASSWORD:}
+  flyway:
+    schemas: erp
+    default-schema: erp
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:ap-south-1}
+      parameterstore:
+        enabled: false
+server:
+  port: 8090
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+mockerp:
+  api-key: ${ERP_API_KEY:}
+  chaos:
+    # COMMIT_THEN_DROP and TIMEOUT hold the reply past the hub's 5 s read timeout (docs/12 §3.1).
+    hold-ms: 7000
+  events:
+    queue: syncbridge-erp-events.fifo
+    publish-enabled: ${ERP_EVENTS_ENABLED:true}
+    poll-ms: 250
+---
+# AWS demo (ADR-0017): database password and API key from SSM /syncbridge/demo/erp/* through the instance role.
+spring:
+  config:
+    activate:
+      on-profile: demo
+    import: "optional:aws-parameterstore:/syncbridge/demo/"
+  cloud:
+    aws:
+      parameterstore:
+        enabled: true
+  datasource:
+    password: ${erp.db-password}
+logging:
+  structured:
+    format:
+      console: ecs
+mockerp:
+  api-key: ${erp.api-key}

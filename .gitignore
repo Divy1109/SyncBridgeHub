@@ -1,0 +1,36 @@
+# OS / editors
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Build output
+target/
+node_modules/
+.sfdx/
+.sf/
+
+# Secrets — never committed
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.crt
+*.tfvars
+!*.tfvars.example
+
+# Terraform / OpenTofu
+.terraform/
+*.tfstate*
+.terraform.lock.hcl.bak
+crash.log
+
+# OpenTofu backend settings (account-specific)
+infra/terraform/**/backend.hcl
+
+# Salesforce CLI and Jest
+.sf/
+.sfdx/
+salesforce/coverage/

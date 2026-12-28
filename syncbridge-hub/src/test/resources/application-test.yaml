@@ -1,0 +1,15 @@
+spring:
+  cloud:
+    aws:
+      credentials:
+        access-key: local
+        secret-key: local
+      region:
+        static: ap-south-1
+management:
+  server:
+    port: 0
+logging:
+  level:
+    root: WARN
+    dev.syncbridge: INFO

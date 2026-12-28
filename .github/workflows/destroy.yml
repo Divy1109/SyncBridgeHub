@@ -1,0 +1,57 @@
+# Tear the demo down (docs/19 §10, RB-15, ADR-0020): manual, approved in the GitHub environment "demo", through the
+# bootstrap stack's OIDC role. Afterwards only the bootstrap stack (state bucket, OIDC provider, deploy role) may remain.
+# RDS keeps no final snapshot unless db_skip_final_snapshot is false in envs/demo.
+name: destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type destroy-demo to confirm
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  TOFU_VERSION: 1.13.11
+  TF_DIR: infra/terraform/envs/demo
+
+jobs:
+  destroy:
+    if: inputs.confirm == 'destroy-demo'
+    runs-on: ubuntu-latest
+    environment: demo
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+      - name: Destroy envs/demo
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          tofu init -input=false -lockfile=readonly -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="region=${AWS_REGION}"
+          tofu destroy -input=false -lock-timeout=5m -auto-approve
+      - name: Verify that nothing of envs/demo is left
+        run: |
+          left=""
+          for _ in 1 2 3 4 5 6; do   # the tagging API is eventually consistent
+            left=$(aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=syncbridge Key=Environment,Values=demo \
+                     --query 'ResourceTagMappingList[].ResourceARN' --output text)
+            [ -z "$left" ] && break
+            sleep 30
+          done
+          if [ -n "$left" ]; then echo "::error::still tagged Environment=demo: $left"; exit 1; fi
+          echo "envs/demo destroyed; only the bootstrap stack remains" >> "$GITHUB_STEP_SUMMARY"

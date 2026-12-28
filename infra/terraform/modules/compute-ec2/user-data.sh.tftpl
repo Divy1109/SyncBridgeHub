@@ -1,0 +1,21 @@
+#!/bin/bash
+# Compose host bootstrap (no secrets here: the containers read SSM at start). Retries until the Elastic IP gives the
+# instance a route to the internet.
+set -euo pipefail
+
+until dnf -y install docker; do sleep 10; done
+systemctl enable --now docker
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+until curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-aarch64"; do
+  sleep 10
+done
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
+
+cat > /etc/docker/daemon.json <<'JSON'
+{ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }
+JSON
+systemctl restart docker
+
+install -d -m 0750 /opt/syncbridge

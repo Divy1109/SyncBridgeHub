@@ -1,0 +1,207 @@
+# SyncBridge hub · defaults for local development (docs/19 §4). Profile `demo` overrides for AWS.
+spring:
+  application:
+    name: syncbridge-hub
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${SB_DB_URL:jdbc:postgresql://localhost:5432/syncbridge}
+    username: ${SB_DB_APP_USER:syncbridge_app}
+    password: ${SB_DB_APP_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    # Local: the app migrates itself as the migrator. AWS: a one-shot migrate container does it (docs/10 §12).
+    enabled: ${SB_FLYWAY_ENABLED:true}
+    url: ${SB_DB_URL:jdbc:postgresql://localhost:5432/syncbridge}
+    user: ${SB_DB_MIGRATOR_USER:syncbridge_migrator}
+    password: ${SB_DB_MIGRATOR_PASSWORD:}
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:ap-south-1}
+      parameterstore:
+        enabled: false
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  server:
+    port: ${SB_MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  cloudwatch:
+    metrics:
+      export:
+        enabled: false
+        namespace: SyncBridge
+
+logging:
+  structured:
+    format:
+      console: ${SB_LOG_FORMAT:}
+
+syncbridge:
+  environment: local
+  sync:
+    # PricebookEntry inserts go into the org's standard pricebook (docs/12 §2.4); from SSM in AWS, .env locally.
+    standard-pricebook-id: ${SF_STANDARD_PRICEBOOK_ID:}
+    multi-currency: ${SF_MULTI_CURRENCY:false}
+  erp:
+    # ERP HTTP API (docs/12 §3.1); the key comes from SSM in AWS, from .env locally.
+    base-url: ${ERP_BASE_URL:http://localhost:8090/erp/v1}
+    api-key: ${ERP_API_KEY:}
+  ops-api:
+    # ADR-0010: the org ID and its signing certificate(s); from SSM in AWS. Locally, profile local-auth adds the
+    # developer's own test key (never committed).
+    expected-issuer: ${SB_OPSAPI_EXPECTED_ISSUER:}
+    signing-cert-pem: ${SB_OPSAPI_SIGNING_CERT_PEM:}
+    local-public-key-pem: ${SB_OPSAPI_LOCAL_PUBLIC_KEY_PEM:}
+  retention:
+    # WF-17 runs as syncbridge_retention (ADR-0005); the URL defaults to spring.datasource.url.
+    datasource:
+      url: ${SB_DB_URL:}
+      username: ${SB_DB_RETENTION_USER:syncbridge_retention}
+      password: ${SB_DB_RETENTION_PASSWORD:}
+---
+# Role profiles (docs/19 §4.1): the listener runs only where it is asked for.
+spring:
+  config:
+    activate:
+      on-profile: "listener | all"
+syncbridge:
+  listener:
+    enabled: true
+---
+# The inbox processor runs in the consumer role (docs/07 §6).
+spring:
+  config:
+    activate:
+      on-profile: "consumer | all"
+syncbridge:
+  inbox:
+    enabled: true
+  erp:
+    commands:
+      enabled: true
+    events:
+      enabled: true
+  saga:
+    sweeper:
+      enabled: true
+  dlq:
+    ingestor:
+      enabled: true
+---
+# The Salesforce writer runs in the writer role (docs/07 §6, one instance).
+spring:
+  config:
+    activate:
+      on-profile: "writer | all"
+syncbridge:
+  writer:
+    enabled: true
+  governor:
+    refresh:
+      enabled: true
+---
+# The outbox relay runs in the relay role (docs/07 §6).
+spring:
+  config:
+    activate:
+      on-profile: "relay | all"
+syncbridge:
+  relay:
+    enabled: true
+---
+# Backfill worker and gap fetcher run in the reconciler role (docs/07 §6, WF-09).
+spring:
+  config:
+    activate:
+      on-profile: "reconciler | all"
+syncbridge:
+  backfill:
+    enabled: true
+  recon:
+    enabled: true
+  retention:
+    enabled: true
+---
+# AWS demo (ADR-0017): secrets and settings from SSM /syncbridge/demo/* through the instance role; JSON logs.
+# Parameter /syncbridge/demo/db/app-password becomes property db.app-password, and so on.
+spring:
+  config:
+    activate:
+      on-profile: demo
+    import: "optional:aws-parameterstore:/syncbridge/demo/"
+  cloud:
+    aws:
+      parameterstore:
+        enabled: true
+  datasource:
+    password: ${db.app-password}
+  flyway:
+    enabled: false
+logging:
+  structured:
+    format:
+      console: ecs
+# docs/16 §3.1: the allow-listed metrics go to CloudWatch every 60 s (MetricsExportConfiguration); the instance role
+# may put metrics in the SyncBridge namespace only.
+management:
+  cloudwatch:
+    metrics:
+      export:
+        enabled: true
+        step: 60s
+syncbridge:
+  environment: demo
+  erp:
+    api-key: ${erp.api-key}
+  retention:
+    datasource:
+      password: ${db.retention-password}
+  # FC-40: the JWT bearer login (ADR-0009). Unset values fail the first mint with SF_AUTH_CONFIG, never startup.
+  salesforce:
+    login-url: ${salesforce.login-url:https://login.salesforce.com}
+    client-id: ${salesforce.consumer-key:}
+    username: ${salesforce.username:}
+    private-key-pem: ${salesforce.private-key-pem:}
+  # FC-41: the org's standard Pricebook2 for new PricebookEntry rows (docs/12 §2.4); unset quarantines a price event
+  # with MAPPING_MISSING.
+  sync:
+    standard-pricebook-id: ${salesforce.standard-pricebook-id:}
+  ops-api:
+    expected-issuer: ${opsapi.expected-issuer:}
+    signing-cert-pem: ${opsapi.sf-signing-cert-pem:}
+    signing-cert-pem-next: ${opsapi.sf-signing-cert-pem-next:}
+    # C09 §2: the console's public key (SSM /syncbridge/demo/opsapi/console-public-key-pem); empty = no console
+    console-issuer:
+      public-key-pem: ${opsapi.console-public-key-pem:}
+---
+# One-shot migration (docs/19 §4.3 "migrate"): Flyway as the migrator, no web server, no roles; the process ends
+# when the context has started.
+spring:
+  config:
+    activate:
+      on-profile: migrate
+  main:
+    web-application-type: none
+  flyway:
+    enabled: true
+    password: ${db.migrator-password:${SB_DB_MIGRATOR_PASSWORD:}}
+management:
+  server:
+    port: -1

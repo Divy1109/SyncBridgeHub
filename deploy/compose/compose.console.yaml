@@ -1,0 +1,24 @@
+# Local read-only org window. No Pub/Sub, writer, relay, repair or reconciliation workers.
+# Start just hub and mock-erp with their dependencies. Keep all private ports on loopback.
+services:
+  hub:
+    restart: "no"
+    environment:
+      SPRING_PROFILES_ACTIVE: local,ops-api
+      SB_OPSAPI_EXPECTED_ISSUER: ${SF_ORG_ID:?set org ID}
+      SYNCBRIDGE_OPSAPI_CONSOLEISSUER_PUBLICKEYPEM: ${CONSOLE_PUBLIC_KEY:?set public key}
+    ports: !override ["127.0.0.1:18080:8080"]
+  mock-erp:
+    restart: "no"
+    ports: !override ["127.0.0.1:18090:8090"]
+  postgres:
+    ports: !reset []
+    volumes:
+      - console_data:/var/lib/postgresql/data
+  elasticmq:
+    ports: !reset []
+  salesforce:
+    profiles: ["offline"]
+    ports: !reset []
+volumes:
+  console_data:

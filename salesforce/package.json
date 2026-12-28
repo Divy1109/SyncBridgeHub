@@ -1,0 +1,13 @@
+{
+  "name": "syncbridge-salesforce",
+  "private": true,
+  "version": "0.6.4",
+  "description": "SyncBridge Sync Monitor (LWC) and its Apex controller (CMP-14)",
+  "scripts": {
+    "test": "sfdx-lwc-jest --",
+    "test:watch": "sfdx-lwc-jest --watch --"
+  },
+  "devDependencies": {
+    "@salesforce/sfdx-lwc-jest": "8.0.2"
+  }
+}

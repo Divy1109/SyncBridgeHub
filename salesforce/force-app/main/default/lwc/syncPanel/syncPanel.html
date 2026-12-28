@@ -1,0 +1,47 @@
+<template>
+    <lightning-card title={config.title} icon-name="utility:table">
+        <div slot="actions">
+            <template for:each={panelActions} for:item="action">
+                <lightning-button
+                    key={action.name}
+                    class="panel-action slds-m-left_x-small"
+                    label={action.label}
+                    data-name={action.name}
+                    onclick={handlePanelAction}
+                ></lightning-button>
+            </template>
+            <lightning-button-icon
+                class="refresh slds-m-left_x-small"
+                icon-name="utility:refresh"
+                alternative-text="Refresh"
+                onclick={handleRefresh}
+            ></lightning-button-icon>
+        </div>
+        <template lwc:if={masked}>
+            <p class="slds-p-horizontal_small slds-text-color_weak masked">Some values are masked for your role.</p>
+        </template>
+        <template lwc:if={error}>
+            <div class="slds-p-around_small slds-text-color_error error" role="alert">{errorText}</div>
+        </template>
+        <lightning-datatable
+            key-field="_key"
+            data={rows}
+            columns={columns}
+            hide-checkbox-column
+            onrowaction={handleRowAction}
+        ></lightning-datatable>
+        <template lwc:if={showEmpty}>
+            <p class="slds-p-around_small slds-text-color_weak empty">Nothing to show.</p>
+        </template>
+    </lightning-card>
+    <template lwc:if={dialog}>
+        <c-sync-action-dialog
+            title={dialog.title}
+            confirm-label={dialog.confirmLabel}
+            preview={dialog.preview}
+            busy={busy}
+            oncancel={handleCancel}
+            onconfirm={handleConfirm}
+        ></c-sync-action-dialog>
+    </template>
+</template>

@@ -1,0 +1,60 @@
+# Topology A edge (ADR-0013): TLS for the ops-api domain, the ops-api (docs/11), the hub's readiness and the console
+# (C09 §2). Everything else is 404; the actuator stays on the host.
+{
+	admin off
+}
+
+{$SB_DOMAIN} {
+	# Never compress the console's live stream: a compressor would hold its frames back.
+	@compressible not path /console/api/v1/stream
+	encode @compressible zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Cross-Origin-Resource-Policy "same-origin"
+		-Server
+	}
+
+	handle /healthz {
+		rewrite * /actuator/health/readiness
+		reverse_proxy host.docker.internal:8081
+	}
+
+	# docs/11 §2.1: bodies above 64 KB are refused here as well as in the hub
+	handle /api/v1/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy host.docker.internal:8080
+	}
+
+	# Console (C09 §2, CHG-07): pages, its API and the live stream. SSE is flushed at once; bodies above 16 KB
+	# are refused as in the BFF. /internal/console/* is never routed.
+	handle /console/* {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy host.docker.internal:8095 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+
+	log {
+		output stdout
+		# The sign-in callback carries a one-time code and state in its query string: never log them.
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					delete code
+					delete state
+				}
+			}
+		}
+	}
+}

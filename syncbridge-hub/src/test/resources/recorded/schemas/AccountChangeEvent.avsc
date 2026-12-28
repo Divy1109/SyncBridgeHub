@@ -1,0 +1,31 @@
+{
+  "type": "record", "name": "AccountChangeEvent", "namespace": "com.sforce.eventbus",
+  "fields": [
+    {"name": "ChangeEventHeader", "type": {"type": "record", "name": "ChangeEventHeader", "namespace": "com.sforce.eventbus", "fields": [
+      {"name": "entityName", "type": "string"},
+      {"name": "recordIds", "type": {"type": "array", "items": "string"}},
+      {"name": "changeType", "type": {"type": "enum", "name": "ChangeType", "namespace": "com.sforce.eventbus", "symbols": ["CREATE", "UPDATE", "DELETE", "UNDELETE", "GAP_CREATE", "GAP_UPDATE", "GAP_DELETE", "GAP_UNDELETE", "GAP_OVERFLOW", "SNAPSHOT"]}},
+      {"name": "changeOrigin", "type": "string"},
+      {"name": "transactionKey", "type": "string"},
+      {"name": "sequenceNumber", "type": "int"},
+      {"name": "commitTimestamp", "type": "long"},
+      {"name": "commitNumber", "type": "long"},
+      {"name": "commitUser", "type": "string"},
+      {"name": "nulledFields", "type": {"type": "array", "items": "string"}},
+      {"name": "diffFields", "type": {"type": "array", "items": "string"}},
+      {"name": "changedFields", "type": {"type": "array", "items": "string"}}
+    ]}},
+    {"name": "Name", "type": ["null", "string"], "default": null},
+    {"name": "ShippingAddress", "type": ["null", {"type": "record", "name": "Address", "namespace": "com.sforce.eventbus", "fields": [
+      {"name": "Street", "type": ["null", "string"], "default": null},
+      {"name": "City", "type": ["null", "string"], "default": null},
+      {"name": "State", "type": ["null", "string"], "default": null},
+      {"name": "PostalCode", "type": ["null", "string"], "default": null},
+      {"name": "Country", "type": ["null", "string"], "default": null},
+      {"name": "StateCode", "type": ["null", "string"], "default": null},
+      {"name": "CountryCode", "type": ["null", "string"], "default": null}
+    ]}], "default": null},
+    {"name": "SB_ERP_Customer_Id__c", "type": ["null", "string"], "default": null},
+    {"name": "LastModifiedDate", "type": ["null", "long"], "default": null}
+  ]
+}

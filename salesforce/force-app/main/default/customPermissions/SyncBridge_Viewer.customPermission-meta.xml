@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>May open the Sync Monitor and read the ops-api (masked values) (ADR-0010).</description>
+    <isLicensed>false</isLicensed>
+    <label>SyncBridge Viewer</label>
+</CustomPermission>

@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+web/dist
+test-results
+playwright-report
+.vite
+e2e
+fixtures/*.test.ts
+*.test.ts
+bff/smoke.ts
+bff/observe.ts

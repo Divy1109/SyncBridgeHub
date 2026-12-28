@@ -1,0 +1,44 @@
+<template>
+    <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="sb-action-title" class="slds-modal slds-fade-in-open">
+        <div class="slds-modal__container">
+            <header class="slds-modal__header">
+                <h2 id="sb-action-title" class="slds-text-heading_medium">{title}</h2>
+            </header>
+            <div class="slds-modal__content slds-p-around_medium">
+                <template lwc:if={preview}>
+                    <template lwc:if={blocked}>
+                        <div class="slds-text-color_error slds-m-bottom_small blocked" role="alert">Not allowed now: {blockedText}</div>
+                    </template>
+                    <template lwc:else>
+                        <p class="slds-text-title_caps">What will happen</p>
+                        <ol class="slds-list_ordered slds-m-bottom_small effects">
+                            <template for:each={effects} for:item="effect">
+                                <li key={effect.key}>{effect.text}</li>
+                            </template>
+                        </ol>
+                        <p class="slds-m-bottom_small risk">Risk: {preview.risk}. {preview.riskReason}</p>
+                    </template>
+                </template>
+                <lightning-textarea
+                    name="reason"
+                    label="Reason (10 to 500 characters)"
+                    required
+                    max-length="500"
+                    value={reason}
+                    onchange={handleReason}
+                ></lightning-textarea>
+            </div>
+            <footer class="slds-modal__footer">
+                <lightning-button class="cancel" label="Cancel" onclick={handleCancel}></lightning-button>
+                <lightning-button
+                    class="confirm slds-m-left_x-small"
+                    variant="brand"
+                    label={confirmLabel}
+                    disabled={confirmDisabled}
+                    onclick={handleConfirm}
+                ></lightning-button>
+            </footer>
+        </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+</template>

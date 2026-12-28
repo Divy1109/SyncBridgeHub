@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>SB_ERP_Price_Key__c</fullName>
+    <description>&lt;productId&gt;:&lt;currency&gt;; ERP-owned price (UC-06).</description>
+    <externalId>true</externalId>
+    <unique>true</unique>
+    <caseSensitive>false</caseSensitive>
+    <label>ERP Price Key</label>
+    <length>40</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

@@ -1,0 +1,1 @@
+CREATE TABLE spike_check (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, note text);

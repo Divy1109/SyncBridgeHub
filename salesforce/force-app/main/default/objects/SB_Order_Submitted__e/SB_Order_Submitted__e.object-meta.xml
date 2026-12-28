@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>One won opportunity, with the order snapshot SyncBridge turns into an ERP order (docs/12 §4.4). Publish After Commit: a rolled-back win publishes nothing (ADR-0008).</description>
+    <eventType>HighVolume</eventType>
+    <label>SB Order Submitted</label>
+    <pluralLabel>SB Orders Submitted</pluralLabel>
+    <publishBehavior>PublishAfterCommit</publishBehavior>
+</CustomObject>
