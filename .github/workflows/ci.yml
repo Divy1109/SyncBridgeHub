@@ -111,7 +111,7 @@ jobs:
       - name: Detect Terraform code
         id: tf
         run: echo "present=$([ -d infra ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - uses: opentofu/setup-opentofu@v1
+      - uses: opentofu/setup-opentofu@v2
         if: steps.tf.outputs.present == 'true'
         with:
           tofu_version: 1.13.11
